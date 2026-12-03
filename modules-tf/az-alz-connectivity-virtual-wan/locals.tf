@@ -271,6 +271,27 @@ locals {
 
         firewall_policy = try(local.firewall_policy_objects_hub_resolved_map["${l_k}_${k}"].firewall_policy, null)
 
+        # enable routing intents if Azure firewall is deployed
+        routing_intents = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? {
+        default = {
+          # naming and destinations: match what an Azure Portal-created routing intent would have
+          # creates an object of type 'Microsoft.Network/virtualHubs/routingIntent'
+          name = "hubRoutingIntent"
+          routing_policies = [
+            {
+              name                  = "PrivateTraffic"
+              destinations          = ["PrivateTraffic"]
+              next_hop_firewall_key = "${l_k}_${k}"
+            },
+            {
+              name                  = "PublicTraffic"
+              destinations          = ["Internet"]
+              next_hop_firewall_key = "${l_k}_${k}"
+            }
+          ]
+        }
+      } : null
+
         tags = var.azure_tags
       }
     }
