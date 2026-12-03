@@ -69,7 +69,7 @@ module "alz-connectivity-virtual-wan" {
 
       # sidecar_virtual_network = {}
 
-      # firewall = {}
+      firewall = try(vhub_value.firewall, null)
 
       # firewall_policy = {}
 
