@@ -281,12 +281,14 @@ locals {
             {
               name                  = "PrivateTraffic"
               destinations          = ["PrivateTraffic"]
-              next_hop_firewall_key = "${l_k}_${k}"
+              # key expression of this object (will be vHub's terraform resource key)
+              next_hop_firewall_key = k == local.vwan_hub_artefact_default ? "ecpa_${lower(local.virtual_wan_hub_location_map["${l_k}_${k}"].location)}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}" : "${l_k}_${k}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}"
             },
             {
               name                  = "PublicTraffic"
               destinations          = ["Internet"]
-              next_hop_firewall_key = "${l_k}_${k}"
+              # key expression of this object (will be vHub's terraform resource key)
+              next_hop_firewall_key = k == local.vwan_hub_artefact_default ? "ecpa_${lower(local.virtual_wan_hub_location_map["${l_k}_${k}"].location)}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}" : "${l_k}_${k}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}"
             }
           ]
         }
