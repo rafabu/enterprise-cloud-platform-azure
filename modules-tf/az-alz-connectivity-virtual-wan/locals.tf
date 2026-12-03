@@ -269,6 +269,8 @@ locals {
 
         firewall = try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, null)
 
+        firewall_policy = try(local.firewall_policy_objects_hub_resolved_map["${l_k}_${k}"].firewall_policy, null)
+
         tags = var.azure_tags
       }
     }
