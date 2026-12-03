@@ -18,6 +18,28 @@ output "azure_virtual_wan_hub_resource_names" {
   description = "The names of the virtual hubs associated with the virtual WAN."
 }
 
+output "azure_firewall_resource_ids" {
+  value       = module.alz-connectivity-virtual-wan.firewall_resource_ids
+  description = "The resource IDs of the firewalls associated with the virtual WAN."
+}
+
+output "azure_firewall_resource_names" {
+  value       = module.alz-connectivity-virtual-wan.firewall_resource_names
+  description = "The names of the firewalls associated with the virtual WAN."
+}
+
+output "azure_firewall_policy_names" {
+  value = {
+    for key, value in module.alz-connectivity-virtual-wan.firewall_policy_resource_ids : key => provider::azapi::parse_resource_id("Microsoft.Network/FirewallPolicies", value).name
+  }
+  description = "The names of the firewall policies associated with the virtual WAN."
+}
+
+output "azure_firewall_policy_ids" {
+  value       = module.alz-connectivity-virtual-wan.firewall_policy_resource_ids
+  description = "The IDs of the firewall policies associated with the virtual WAN."
+}
+
 output "azure_virtual_wan_hub_resource_details" {
   value = {
     for k, v in data.azapi_resource.virtual_wan_hub_details : k => {
