@@ -35,13 +35,7 @@ locals {
       for l_k, l_v in local.hub_locations : "${l_k}_${k}" => {
         firewall = try([
           for s_k, s_v in local.parsed_firewall_artefacts : {
-            # hub_artefact_key      = k
-            # firewall_artefact_key = s_k
-            # location_key          = l_k
-
-            # firewall_location = local.firewall_location_map["${l_k}_${s_k}"].location
-
-            name                 = try(s_v.name, null)
+            name                 = "${data.azurecaf_name.azfw.result}-${lower(local.location_code[l_v.azure_location])}-01"
             sku_tier             = try(s_v.sku.tier, "Standard")
             vhub_public_ip_count = try(s_v.sku.hubIPAddresses.publicIPs.count, null)
           }
