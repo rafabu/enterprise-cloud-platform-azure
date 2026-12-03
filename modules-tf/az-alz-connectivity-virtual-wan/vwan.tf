@@ -71,7 +71,7 @@ module "alz-connectivity-virtual-wan" {
 
       firewall = try(vhub_value.firewall, null)
 
-      # firewall_policy = {}
+      firewall_policy = try(vhub_value.firewall_policy, null)
 
       # bastion = {}
 
