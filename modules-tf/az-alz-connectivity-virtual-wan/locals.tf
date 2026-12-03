@@ -203,8 +203,8 @@ locals {
         is_primary_region_hub = l_k == "main"
 
         enabled_resources = {
-          firewall                              = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0 ? true : false
-          firewall_policy                       = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0 ? true : false
+          firewall                              = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", [])) > 0 ? true : false
+          firewall_policy                       = length(lookup(lookup(local.firewall_policy_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall_policy", [])) > 0 ? true : false
           bastion                               = false
           virtual_network_gateway_express_route = false
           # vpn gateway only when active artefacts are loaded
@@ -240,7 +240,7 @@ locals {
               name = "vnc-${provider::azapi::parse_resource_id("Microsoft.Network/virtualNetworks", vnc_value.remote_virtual_network_id).name}"
               # enable if azure firewall (and routing intent) are configured
               #     this activated the "default" route table on the connection
-              internet_security_enabled = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0
+              internet_security_enabled = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", [])) > 0
             },
             vnc_value
           )
@@ -276,7 +276,7 @@ locals {
 
         # enable routing intents for "Private Traffic" as well as "Internet" if Azure firewall is deployed
         # routing_intents = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? {
-        routing_intents = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0 ? {
+        routing_intents = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", [])) > 0 ? {
           default = {
             # naming and destinations: match what an Azure Portal-created routing intent would have
             # creates an object of type 'Microsoft.Network/virtualHubs/routingIntent'
