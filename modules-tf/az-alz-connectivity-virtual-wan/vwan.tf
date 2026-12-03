@@ -129,6 +129,19 @@ data "azapi_resource" "virtual_wan_hub_details" {
   ]
 }
 
+data "azapi_resource_list" "virtual_wan_hub_routing_intents" {
+  for_each = local.virtual_hub_map
+
+  type                   = "Microsoft.Network/virtualHubs/routingIntent@2025-05-01"
+  parent_id              = module.alz-connectivity-virtual-wan.virtual_hub_resource_ids[each.key]
+  response_export_values = ["*"]
+
+  depends_on = [
+    azapi_resource.resource_group_vwan,
+    azapi_resource.resource_group_vwan_hub
+  ]
+}
+
 resource "random_integer" "virtual_hub_id" {
   for_each = local.virtual_hub_location_map
   keepers = {
