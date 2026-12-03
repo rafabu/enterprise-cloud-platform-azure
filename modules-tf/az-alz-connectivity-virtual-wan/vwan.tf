@@ -87,21 +87,21 @@ module "alz-connectivity-virtual-wan" {
       # routing_intents = try(vhub_value.routing_intents, null)
 
       routing_intents = {
-        name = "DefaultRoutingIntent"
-        routing_policies = [
-          {
-            name                  = "PrivateTrafficPolicy"
-            destinations          = ["PrivateTraffic"]
-            # next_hop_firewall_key = "ecpa_${lower(vhub_value.location)}_${vhub_value.address_prefix}" ? "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-01" : "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-${format("%02d", random_integer.virtual_hub_id["${vhub_value.location_key}_${vhub_value.hub_artefact_key}"].result)}"
-            next_hop_firewall_key = vhub_key
-          },
-          {
-            name                  = "InternetTrafficPolicy"
-            destinations          = ["Internet"]
-            #next_hop_firewall_key = "ecpa_${lower(vhub_value.location)}_${vhub_value.address_prefix}" ? "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-01" : "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-${format("%02d", random_integer.virtual_hub_id["${vhub_value.location_key}_${vhub_value.hub_artefact_key}"].result)}"
-            next_hop_firewall_key = vhub_key
-          }
-        ]
+        default = {
+          name = "DefaultRoutingIntent"
+          routing_policies = [
+            {
+              name                  = "PrivateTrafficPolicy"
+              destinations          = ["PrivateTraffic"]
+              next_hop_firewall_key = vhub_key
+            },
+            {
+              name                  = "InternetTrafficPolicy"
+              destinations          = ["Internet"]
+              next_hop_firewall_key = vhub_key
+            }
+          ]
+        }
       }
     }
 
