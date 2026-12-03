@@ -235,14 +235,14 @@ locals {
         # vnc are not currently coming from artefact; only via variable input
         virtual_network_connections = {
           for vnc_key, vnc_value in try(var.virtual_wan_hubs[k].virtual_network_connections, {}) : vnc_key => merge(
+            vnc_value,
             {
               # connection name is simply the destination vnet's name
               name = "vnc-${provider::azapi::parse_resource_id("Microsoft.Network/virtualNetworks", vnc_value.remote_virtual_network_id).name}"
               # enable if azure firewall (and routing intent) are configured
               #     this activated the "default" route table on the connection
               internet_security_enabled = try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall != null, false)
-            },
-            vnc_value
+            }
           )
           # connect to all matching artefacts || only to the main location
           if vnc_value.connect_to_main_location == false || (vnc_value.connect_to_main_location == true && l_k == "main")
