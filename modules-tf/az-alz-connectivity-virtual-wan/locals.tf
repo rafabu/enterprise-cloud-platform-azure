@@ -203,8 +203,8 @@ locals {
         is_primary_region_hub = l_k == "main"
 
         enabled_resources = {
-          firewall                              = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? true : false
-          firewall_policy                       = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? true : false
+          firewall                              = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0 ? true : false
+          firewall_policy                       = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0 ? true : false
           bastion                               = false
           virtual_network_gateway_express_route = false
           # vpn gateway only when active artefacts are loaded
@@ -240,7 +240,7 @@ locals {
               name = "vnc-${provider::azapi::parse_resource_id("Microsoft.Network/virtualNetworks", vnc_value.remote_virtual_network_id).name}"
               # enable if azure firewall (and routing intent) are configured
               #     this activated the "default" route table on the connection
-              internet_security_enabled = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0
+              internet_security_enabled = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0
             },
             vnc_value
           )
@@ -275,7 +275,8 @@ locals {
         firewall_policy = try(local.firewall_policy_objects_hub_resolved_map["${l_k}_${k}"].firewall_policy, null)
 
         # enable routing intents for "Private Traffic" as well as "Internet" if Azure firewall is deployed
-        routing_intents = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? {
+        # routing_intents = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? {
+        routing_intents = length(lookup(lookup(local.firewall_objects_hub_resolved_map, "${l_k}_${k}", {}), "firewall", {})) > 0 ? {
           default = {
             # naming and destinations: match what an Azure Portal-created routing intent would have
             # creates an object of type 'Microsoft.Network/virtualHubs/routingIntent'
@@ -609,5 +610,85 @@ locals {
   vpn_connection_objects_hub_resolved_map = zipmap(
     flatten([for entry, attr in local.vpn_connection_objects_hub_resolved_list : keys(attr)]),
     flatten([for entry, attr in local.vpn_connection_objects_hub_resolved_list : values(attr)])
+  )
+
+  ### Firewall Artefact Processing ###
+  firewall_location_list = [
+    for k, v in local.parsed_firewall_artefacts : {
+      for l_k, l_v in local.hub_locations : "${l_k}_${k}" => {
+        location = coalesce(
+          try(
+            lower(v.location) == "default" ? null : l_v.azure_location,
+            null
+          ),
+          local.hub_locations["main"].azure_location
+        )
+      }
+    }
+  ]
+
+  firewall_location_map = zipmap(
+    flatten([for entry, attr in local.firewall_location_list : keys(attr)]),
+    flatten([for entry, attr in local.firewall_location_list : values(attr)])
+  )
+
+  firewall_hub_resolved_objects_list = [
+    for k, v in var.virtual_hub_artefacts : {
+      for l_k, l_v in local.hub_locations : "${l_k}_${k}" => {
+        firewall = try([
+          for s_k, s_v in local.parsed_firewall_artefacts : {
+            name                 = "${data.azurecaf_name.afw.result}-${lower(local.location_code[l_v.azure_location])}-01"
+            sku_tier             = try(s_v.sku.tier, "Standard")
+            vhub_public_ip_count = try(s_v.sku.hubIPAddresses.publicIPs.count, null)
+          }
+          # add only when location matches hub
+          if try(local.firewall_location_map["${l_k}_${s_k}"].location, "") == local.virtual_wan_hub_location_map["${l_k}_${k}"].location
+        ][0], null)
+      }
+    }
+  ]
+
+  firewall_objects_hub_resolved_map = zipmap(
+    flatten([for entry, attr in local.firewall_hub_resolved_objects_list : keys(attr)]),
+    flatten([for entry, attr in local.firewall_hub_resolved_objects_list : values(attr)])
+  )
+
+  ### Firewall Policy Artefact Processing ###
+  firewall_policy_location_list = [
+    for k, v in local.parsed_firewall_policy_artefacts : {
+      for l_k, l_v in local.hub_locations : "${l_k}_${k}" => {
+        location = coalesce(
+          try(
+            lower(v.location) == "default" ? null : l_v.azure_location,
+            null
+          ),
+          local.hub_locations["main"].azure_location
+        )
+      }
+    }
+  ]
+
+  firewall_policy_location_map = zipmap(
+    flatten([for entry, attr in local.firewall_policy_location_list : keys(attr)]),
+    flatten([for entry, attr in local.firewall_policy_location_list : values(attr)])
+  )
+
+  firewall_policy_hub_resolved_objects_list = [
+    for k, v in var.virtual_hub_artefacts : {
+      for l_k, l_v in local.hub_locations : "${l_k}_${k}" => {
+        firewall_policy = try([
+          for s_k, s_v in local.parsed_firewall_policy_artefacts : {
+            name = "${data.azurecaf_name.afwp.result}-${lower(local.location_code[l_v.azure_location])}-01"
+          }
+          # add only when location matches hub
+          if try(local.firewall_policy_location_map["${l_k}_${s_k}"].location, "") == local.virtual_wan_hub_location_map["${l_k}_${k}"].location
+        ][0], null)
+      }
+    }
+  ]
+
+  firewall_policy_objects_hub_resolved_map = zipmap(
+    flatten([for entry, attr in local.firewall_policy_hub_resolved_objects_list : keys(attr)]),
+    flatten([for entry, attr in local.firewall_policy_hub_resolved_objects_list : values(attr)])
   )
 }
