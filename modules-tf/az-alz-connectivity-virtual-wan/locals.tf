@@ -273,26 +273,26 @@ locals {
 
         # enable routing intents if Azure firewall is deployed
         routing_intents = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? {
-        default = {
-          # naming and destinations: match what an Azure Portal-created routing intent would have
-          # creates an object of type 'Microsoft.Network/virtualHubs/routingIntent'
-          name = "hubRoutingIntent"
-          routing_policies = [
-            {
-              name                  = "PrivateTraffic"
-              destinations          = ["PrivateTraffic"]
-              # key expression of this object (will be vHub's terraform resource key)
-              next_hop_firewall_key = k == local.vwan_hub_artefact_default ? "ecpa_${lower(local.virtual_wan_hub_location_map["${l_k}_${k}"].location)}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}" : "${l_k}_${k}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}"
-            },
-            {
-              name                  = "PublicTraffic"
-              destinations          = ["Internet"]
-              # key expression of this object (will be vHub's terraform resource key)
-              next_hop_firewall_key = k == local.vwan_hub_artefact_default ? "ecpa_${lower(local.virtual_wan_hub_location_map["${l_k}_${k}"].location)}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}" : "${l_k}_${k}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}"
-            }
-          ]
-        }
-      } : null
+          default = {
+            # naming and destinations: match what an Azure Portal-created routing intent would have
+            # creates an object of type 'Microsoft.Network/virtualHubs/routingIntent'
+            name = "hubRoutingIntent"
+            routing_policies = [
+              {
+                name         = "PrivateTraffic"
+                destinations = ["PrivateTraffic"]
+                # key expression of this object (will be vHub's terraform resource key)
+                next_hop_firewall_key = k == local.vwan_hub_artefact_default ? "ecpa_${lower(local.virtual_wan_hub_location_map["${l_k}_${k}"].location)}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}" : "${l_k}_${k}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}"
+              },
+              {
+                name         = "PublicTraffic"
+                destinations = ["Internet"]
+                # key expression of this object (will be vHub's terraform resource key)
+                next_hop_firewall_key = k == local.vwan_hub_artefact_default ? "ecpa_${lower(local.virtual_wan_hub_location_map["${l_k}_${k}"].location)}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}" : "${l_k}_${k}_${local.virtual_hub_address_prefix_map["${l_k}_${k}"].address_prefix}"
+              }
+            ]
+          }
+        } : null
 
         tags = var.azure_tags
       }
