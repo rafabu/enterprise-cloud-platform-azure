@@ -238,6 +238,9 @@ locals {
             {
               # connection name is simply the destination vnet's name
               name = "vnc-${provider::azapi::parse_resource_id("Microsoft.Network/virtualNetworks", vnc_value.remote_virtual_network_id).name}"
+              # enable if azure firewall (and routing intent) are configured
+              #     this activated the "default" route table on the connection
+              internet_security_enabled = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0
             },
             vnc_value
           )
@@ -271,7 +274,7 @@ locals {
 
         firewall_policy = try(local.firewall_policy_objects_hub_resolved_map["${l_k}_${k}"].firewall_policy, null)
 
-        # enable routing intents if Azure firewall is deployed
+        # enable routing intents for "Private Traffic" as well as "Internet" if Azure firewall is deployed
         routing_intents = length(try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall, {})) > 0 ? {
           default = {
             # naming and destinations: match what an Azure Portal-created routing intent would have
