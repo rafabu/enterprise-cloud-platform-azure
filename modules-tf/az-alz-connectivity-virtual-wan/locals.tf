@@ -240,7 +240,7 @@ locals {
               name = "vnc-${provider::azapi::parse_resource_id("Microsoft.Network/virtualNetworks", vnc_value.remote_virtual_network_id).name}"
               # enable if azure firewall (and routing intent) are configured
               #     this activated the "default" route table on the connection
-              internet_security_enabled = try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall != null, false)
+              internet_security_enabled = false # try(local.firewall_objects_hub_resolved_map["${l_k}_${k}"].firewall != null, false) ? true : false
             },
             vnc_value
           )
