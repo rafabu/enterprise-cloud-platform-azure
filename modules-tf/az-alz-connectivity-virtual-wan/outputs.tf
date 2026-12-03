@@ -28,6 +28,7 @@ output "azure_virtual_wan_hub_resource_details" {
       network_virtual_appliances = v.output.properties["networkVirtualAppliances"]
       virtual_router_asn         = v.output.properties["virtualRouterAsn"]
       virtual_router_ips         = v.output.properties["virtualRouterIps"]
+      routing_intent             = try(data.azapi_resource_list.virtual_wan_hub_routing_intents[k].output.value[0], {})
     }
   }
   description = "The detailed properties of the virtual hubs associated with the virtual WAN."
@@ -48,6 +49,7 @@ output "azure_virtual_wan_hub_resource_details_by_location" {
           network_virtual_appliances = v.output.properties["networkVirtualAppliances"]
           virtual_router_asn         = v.output.properties["virtualRouterAsn"]
           virtual_router_ips         = v.output.properties["virtualRouterIps"]
+          routing_intent             = try(data.azapi_resource_list.virtual_wan_hub_routing_intents[k].output.value[0], {})
         }
         if v.location == location
       ][0]
