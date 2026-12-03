@@ -83,6 +83,24 @@ module "alz-connectivity-virtual-wan" {
       # private_dns_zones = {}
 
       # private_dns_resolver = {}
+
+      # routing_intents = try(vhub_value.routing_intents, null)
+
+      routing_intents = {
+        name = "DefaultRoutingIntent"
+        routing_policies = [
+          {
+            name                  = "PrivateTrafficPolicy"
+            destinations          = ["PrivateTraffic"]
+            next_hop_firewall_key = "ecpa_${lower(vhub_value.location)}_${vhub_value.address_prefix}" ? "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-01" : "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-${format("%02d", random_integer.virtual_hub_id["${vhub_value.location_key}_${vhub_value.hub_artefact_key}"].result)}"
+          },
+          {
+            name                  = "InternetTrafficPolicy"
+            destinations          = ["Internet"]
+            next_hop_firewall_key = "ecpa_${lower(vhub_value.location)}_${vhub_value.address_prefix}" ? "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-01" : "${replace(data.azurecaf_name.vwan.result, "-vwan-", "-vhub-")}-${lower(local.location_code[vhub_value.location])}-${format("%02d", random_integer.virtual_hub_id["${vhub_value.location_key}_${vhub_value.hub_artefact_key}"].result)}"
+          }
+        ]
+      }
     }
 
   } : null
