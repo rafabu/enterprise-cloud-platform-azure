@@ -69,7 +69,7 @@ variable "virtual_wan_hubs" {
     virtual_network_connections = optional(map(object({
       # name                      = string
       remote_virtual_network_id = string
-      internet_security_enabled = optional(bool)
+      internet_security_enabled = optional(bool, false)
       routing = optional(object({
         associated_route_table_id  = optional(string)
         associated_route_table_key = optional(string)
