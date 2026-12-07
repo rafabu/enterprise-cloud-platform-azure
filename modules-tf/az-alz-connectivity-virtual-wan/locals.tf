@@ -679,6 +679,7 @@ locals {
         firewall_policy = try([
           for s_k, s_v in local.parsed_firewall_policy_artefacts : {
             name = "${data.azurecaf_name.afwp.result}-${lower(local.location_code[l_v.azure_location])}-01"
+            sku  = try(s_v.sku.tier, "Standard")
           }
           # add only when location matches hub
           if try(local.firewall_policy_location_map["${l_k}_${s_k}"].location, "") == local.virtual_wan_hub_location_map["${l_k}_${k}"].location
