@@ -19,7 +19,7 @@ variable "azure_tags" {
   default     = {}
 }
 
-variable "alz_parent_management_group_resource_id" {
+variable "alz_parent_management_group_resource_name" {
   type        = string
-  description = "The management group resource ID of the management group of this ECP environment"
+  description = "The resource name of the root parent management group for the ALZ deployment"
 }
