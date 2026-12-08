@@ -10,7 +10,7 @@ module "amba_management" {
   }
 
   location                   = var.azure_location
-  root_management_group_name = var.alz_parent_management_group_resource_id
+  root_management_group_name = var.alz_parent_management_group_resource_name
 
   resource_group_name                 = data.azurecaf_name.rg.result
   user_assigned_managed_identity_name = data.azurecaf_name.id.result
