@@ -12,8 +12,8 @@ module "amba_management" {
   location                   = var.azure_location
   root_management_group_name = var.alz_parent_management_group_resource_id
 
-  resource_group_name                 = data.azurecaf_name.rg.name
-  user_assigned_managed_identity_name = data.azurecaf_name.id.name
+  resource_group_name                 = data.azurecaf_name.rg.result
+  user_assigned_managed_identity_name = data.azurecaf_name.id.result
 
   enable_telemetry = false
 
