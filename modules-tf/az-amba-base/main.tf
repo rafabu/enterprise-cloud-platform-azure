@@ -5,11 +5,11 @@ data "azapi_resource" "rg" {
   response_export_values = ["*"]
 }
 
-module "alz" {
+module "amba" {
   source  = "Azure/avm-ptn-alz/azurerm"
   version = var.avm-ptn-alz_version
 
-  architecture_name = "ecp-${var.ecp_deployment_alz_library}-v1"
+  architecture_name = "ecp-amba-${var.ecp_deployment_alz_library}-v1"
   location          = var.azure_location
 
   parent_resource_id = var.ecp_azure_root_parent_management_group_id
@@ -17,19 +17,7 @@ module "alz" {
   # amba UAMI is created in upstream terraform module; no extra dependency needed
   policy_assignments_dependencies = []
 
-  # policy_assignments_to_modify = {
-  #   (local.root_management_group_name) = {
-  #     policy_assignments = {
-  #       Deploy-AMBA-Notification = {
-  #         parameters = {
-  #           ALZAlertSeverity = jsonencode({ value = var.alert_severity })
-  #         }
-  #       }
-  #     }
-  #   }
-  # }
-
-
+  policy_assignments_to_modify = local.policy_assignments_to_modify
   policy_default_values = {
     amba_alz_management_subscription_id            = jsonencode({ value = provider::azapi::parse_resource_id("Microsoft.ManagedIdentity/userAssignedIdentities", var.amba_user_assigned_managed_identity_id).subscription_id })
     amba_alz_resource_group_location               = jsonencode({ value = data.azapi_resource.rg.location })

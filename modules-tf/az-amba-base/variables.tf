@@ -20,6 +20,11 @@ variable "alz_library_path_shared_rendered" {
   default     = "./not-set"
 }
 
+variable "amba_root_management_group_name" {
+  type        = string
+  description = "The name of the root management group for the AMBA (ALZ/SLZ) deployment."
+}
+
 variable "amba_resource_group_id" {
   type        = string
   description = "The resource ID of the resource group for the AMBA deployment."
