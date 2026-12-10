@@ -19,15 +19,19 @@ module "amba" {
 
   policy_assignments_to_modify = local.policy_assignments_to_modify
   policy_default_values = {
-    amba_alz_management_subscription_id            = jsonencode({ value = provider::azapi::parse_resource_id("Microsoft.ManagedIdentity/userAssignedIdentities", var.amba_user_assigned_managed_identity_id).subscription_id })
-    amba_alz_resource_group_location               = jsonencode({ value = data.azapi_resource.rg.location })
-    amba_alz_resource_group_name                   = jsonencode({ value = data.azapi_resource.rg.name })
-    amba_alz_resource_group_tags                   = jsonencode({ value = data.azapi_resource.rg.tags })
-    amba_alz_user_assigned_managed_identity_name   = jsonencode({ value = provider::azapi::parse_resource_id("Microsoft.ManagedIdentity/userAssignedIdentities", var.amba_user_assigned_managed_identity_id).name })
+    amba_alz_management_subscription_id = jsonencode({ value = provider::azapi::parse_resource_id("Microsoft.ManagedIdentity/userAssignedIdentities", var.amba_user_assigned_managed_identity_id).subscription_id })
+    # resource group created at subscription scope by policy remediations
+    amba_alz_resource_group_name     = jsonencode({ value = data.azapi_resource.rg.name })
+    amba_alz_resource_group_location = jsonencode({ value = data.azapi_resource.rg.location })
+    amba_alz_resource_group_tags     = jsonencode({ value = local.amba_alz_resource_group_tags })
+
+    # re-use the central UAMI instead of decentral (BYO)
+    amba_alz_user_assigned_managed_identity_name   = jsonencode({ value = "" })
     amba_alz_byo_user_assigned_managed_identity_id = jsonencode({ value = var.amba_user_assigned_managed_identity_id })
 
-    # amba_alz_disable_tag_name                      = jsonencode({ value = var.amba_disable_tag_name })
-    # amba_alz_disable_tag_values                    = jsonencode({ value = var.amba_disable_tag_values })
+    amba_alz_disable_tag_name   = jsonencode({ value = var.amba_disable_tag_name })
+    amba_alz_disable_tag_values = jsonencode({ value = var.amba_disable_tag_values })
+
     # amba_alz_action_group_email                    = jsonencode({ value = var.action_group_email })
     # amba_alz_arm_role_id                           = jsonencode({ value = var.action_group_arm_role_id })
     # amba_alz_webhook_service_uri                   = jsonencode({ value = var.webhook_service_uri })
@@ -38,6 +42,7 @@ module "amba" {
     # amba_alz_logicapp_callback_url                 = jsonencode({ value = var.logic_app_callback_url })
     # amba_alz_byo_alert_processing_rule             = jsonencode({ value = var.bring_your_own_alert_processing_rule_resource_id })
     # amba_alz_byo_action_group                      = jsonencode({ value = var.bring_your_own_action_group_resource_id })
+    # # service health alert specifics (if different from the default action group and resources)
     # amba_alz_sha_action_group_resources = jsonencode({
     #   value = {
     #     actionGroupEmail    = var.action_group_email
@@ -53,10 +58,4 @@ module "amba" {
 
   enable_telemetry                     = false
   role_assignment_name_use_random_uuid = true
-
-  # acts as a depends_on workaround, specific to this AVM module
-  # dependencies = {
-  #   policy_role_assignments = [
-  #   ]
-  # }
 }
