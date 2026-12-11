@@ -1,5 +1,4 @@
 locals {
-
   amba_alz_resource_group_tags = merge(
     # remove ECP-created tags but add the generic _deployed_by_amba tag
     {
