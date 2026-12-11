@@ -22,15 +22,38 @@ variable "alz_library_path_shared_rendered" {
 
 variable "amba_root_management_group_name" {
   type        = string
-  description = "The name of the root management group for the AMBA (ALZ/SLZ) deployment."
+  description = "The name of the pseudo-root management group for the AMBA (ALZ/SLZ) respectively ECP deployment."
 }
 
 variable "amba_resource_group_id" {
   type        = string
-  description = "The resource ID of the resource group for the AMBA deployment."
+  description = "The resource ID of the resource group for the AMBA deployment, where byo usami resides.."
 }
 
 variable "amba_user_assigned_managed_identity_id" {
   type        = string
-  description = "The resource ID of the user-assigned managed identity for the AMBA deployment."
+  description = "The resource ID of the bring-your-own user-assigned managed identity for the AMBA deployment."
+}
+
+variable "amba_deployed_by_amba_tag_name" {
+  type        = string
+  default     = "_deployed_by_amba"
+  description = "The name of the tag used to indicate that a resource was deployed by AMBA. Defaults to '_deployed_by_amba'."
+}
+
+variable "amba_disable_tag_name" {
+  type        = string
+  default     = "MonitorDisable"
+  description = "The name of the tag used to disable AMBA deployments. Defaults to 'MonitorDisable'. If set to 'workloadEnvironemt', monitoring will be disabled on all non-prod ECP envs."
+}
+
+variable "amba_disable_tag_values" {
+  type        = list(string)
+  description = "The values of the tag used to disable AMBA deployments."
+  default = [
+    "true",
+    "Test",
+    "Dev",
+    "Sandbox"
+  ]
 }
