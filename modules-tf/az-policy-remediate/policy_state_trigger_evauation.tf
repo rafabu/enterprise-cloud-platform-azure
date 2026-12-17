@@ -44,3 +44,13 @@ action "azapi_resource_action" "subscription_policy_state_evaluation" {
     body = {}
   }
 }
+
+resource "time_sleep" "post_evaluation_cool_down" {
+  for_each = var.subscription_policy_assignments_with_thumbprint
+
+  create_duration = "120s"
+  triggers = {
+    # This sets up a proper dependency on the RAM association
+    state_eval_id = terraform_data.subscription_policy_state_evaluation[each.key].id
+  }
+}

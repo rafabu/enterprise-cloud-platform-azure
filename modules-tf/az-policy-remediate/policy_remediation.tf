@@ -52,7 +52,8 @@ resource "terraform_data" "policy_remediation" {
   }
 
   depends_on = [
-    terraform_data.subscription_policy_state_evaluation
+    terraform_data.subscription_policy_state_evaluation,
+    time_sleep.post_evaluation_cool_down
   ]
 }
 
@@ -71,7 +72,7 @@ action "azapi_resource_action" "policy_remediation" {
         policyAssignmentId          = caller.output.id
         policyDefinitionReferenceId = try(caller.output.policyDefinitionReferenceId, null)
         failureThreshold = {
-          percentage = 0 # 0 --> never fail
+          percentage = 0 # 0 --> 0% are allowd to fail without notification
         }
         resourceDiscoveryMode = "ExistingNonCompliant" # "ReEvaluateCompliance": Evaluating compliance before remediation is only supported for remediations at subscription scope and below.
       }
