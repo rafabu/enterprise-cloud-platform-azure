@@ -526,7 +526,7 @@ action "azapi_resource_action" "amba_resource_group_delete" {
   for_each = toset([for v in data.azapi_resource_action.deployed_amba_resource_group_data.output.data : v.id])
 
   config {
-    type        = "Microsoft.Resources/resourceGroups@$2025-04-01"
+    type        = "Microsoft.Resources/resourceGroups@2026-06-01"
     resource_id = each.key
 
     method = "DELETE"
