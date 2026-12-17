@@ -1,4 +1,8 @@
 
+data "azapi_client_config" "mgmt" {
+  provider = azapi.management
+}
+
 # AMBA ALZ resources module
 module "amba_management" {
   source  = "Azure/avm-ptn-monitoring-amba-alz/azurerm"
