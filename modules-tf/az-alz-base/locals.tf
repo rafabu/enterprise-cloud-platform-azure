@@ -1,51 +1,34 @@
 locals {
 
-  policy_private_dns_zones_not_supported = [
-    "azure_aks_mgmt", # AKS private networking does not work with private endpoints but vnet integration
-  ]
+  alz_parent_management_group_resource_name = basename(var.alz_parent_management_group_resource_id)
+
+  policy_private_dns_zones_not_supported = []
+
   policy_private_dns_zones_not_in_alz = [
     # DNS zones not (yet) implemented in ALZ 'Deploy-Private-DNS-Zones' policy initiative
-    #     or the custom ECP policy initiative 'ECP-Deploy-Private-DNS-Z'
-    #     as of version 2.4.0
+    #     but created by 'avm-ptn-network-private-link-private-dns-zones' module
+    #          --> withdrawn as of 2.6.2: the custom ECP policy initiative 'ECP-Deploy-Private-DNS-Z'
+    #     as of policy version:  2.6.2 (ALZ 2026.12.1)
+    #     and AVM version:       0.24.0
 
-    # last aligned with ALZ 2026.04.3
-    "azure_attestation",
-    "azure_avd_global",
-    "azure_bot_svc_token",
-    "azure_container_apps",
-    "azure_cosmos_db_analytical",
-    "azure_cosmos_db_mongo_vcore",
-    "azure_cosmos_db_postgres",
-    # "azure_data_explorer",    # azureDataExplorerPrivateDnsZoneId
-    "azure_digital_twins",
-    "azure_fabric",
-    "azure_healthcare",
-    "azure_healthcare_dicom",
-    "azure_iot_hub_update",
-    "azure_managed_hsm",
-    "azure_managed_prometheus",
-    "azure_maria_db_server",
-    "azure_mysql_db_server",
-    "azure_postgres_sql_server",
-    "azure_power_bi_dedicated",
-    "azure_power_bi_power_query",
-    "azure_power_bi_tenant_analysis",
-    "azure_purview_account",
-    "azure_purview_studio",
-    "azure_redis_enterprise",
-    "azure_sql_server",
-    "azure_static_web_apps",
-    "azure_static_web_apps_partitioned_1",
-    "azure_static_web_apps_partitioned_2",
-    "azure_static_web_apps_partitioned_3",
-    "azure_static_web_apps_partitioned_4",
-    "azure_static_web_apps_partitioned_5",
-    "azure_synapse",
-    # added with AVM v0.23.0
-    "azure_event_grid_mqtt",
-    "azure_managed_redis",
-    "azure_purview_service",
-    "azure_acr_data_default_location"
+    "azure_attestation",                 # privatelink.attest.azure.net"
+    "azure_avd_global",                  # privatelink-global.wvd.microsoft.com"
+    "azure_container_apps",              # privatelink.{regionName}.azurecontainerapps.io"
+    "azure_cosmos_db_analytical",        # privatelink.analytics.cosmos.azure.com"
+    "azure_cosmos_db_mongo_vcore",       # privatelink.mongocluster.cosmos.azure.com"
+    "azure_event_grid_mqtt",             # privatelink.ts.eventgrid.azure.net"
+    "azure_event_hubs_partitioned",      # privatelink.eventhubs.azure.net"
+    "azure_fabric",                      # privatelink.fabric.microsoft.com"
+    "azure_iot_hub_update",              # privatelink.api.adu.microsoft.com"
+    "azure_managed_prometheus",          # privatelink.{regionName}.prometheus.monitor.azure.com"
+    "azure_maria_db_server",             # privatelink.mariadb.database.azure.com"
+    "azure_power_bi_power_query",        # privatelink.tip1.powerquery.microsoft.com"
+    "azure_purview_service",             # privatelink.purview-service.microsoft.com"
+    "azure_redis_enterprise",            # privatelink.redisenterprise.cache.azure.net"
+    "azure_service_bus_partitioned",     # privatelink.servicebus.azure.net"
+    "azure_static_web_apps",             # privatelink.azurestaticapps.net"
+    "azure_static_web_apps_partitioned", # privatelink.{partitionId}.azurestaticapps.net"
+    "azure_synapse"                      # privatelink.azuresynapse.net"
   ]
 
   policy_private_dns_zones_to_skip = compact(distinct(concat(

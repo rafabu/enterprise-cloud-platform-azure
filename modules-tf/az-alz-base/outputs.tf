@@ -25,3 +25,11 @@ output "alz_policy_set_definition_resource_ids" {
 output "alz_role_definition_resource_ids" {
   value = module.alz.role_definition_resource_ids
 }
+
+output "alz_policy_assignment_thumbprints" {
+  value = local.alz_policy_assignments_with_thumbprints
+}
+
+output "alz_policy_assignment_subscription_thumbprints" {
+  value = local.alz_subscription_policy_assignments
+}
