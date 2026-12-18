@@ -36,6 +36,10 @@ QUERY
   response_export_values = [
     "*"
   ]
+
+  depends_on = [
+    module.amba
+  ]
 }
 
 data "azapi_resource" "policy_assignments" {
@@ -54,6 +58,10 @@ data "azapi_resource" "policy_assignments" {
     parameters         = "properties.parameters"
     type               = "type"
   }
+
+  depends_on = [
+    module.amba
+  ]
 }
 
 # get details from policy and policySets referenced by the assignments
@@ -73,6 +81,10 @@ data "azapi_resource" "policy_definitions" {
     version           = "properties.version"
   }
   # response_export_values = ["*"]
+
+  depends_on = [
+    module.amba
+  ]
 }
 
 locals {
