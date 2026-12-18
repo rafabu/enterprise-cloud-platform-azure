@@ -1,7 +1,4 @@
 # ------------------------ REMEDIATION -----------------------------
-# Candidates are either members of an initiative assignment (one per policyDefinitionReferenceId)
-#     or standalone policy assignments. Only those whose effective effect is DeployIfNotExists
-#     are remediated.
 data "azapi_resource" "policy_assignments" {
   for_each = var.policy_assignments_with_thumbprints
 
@@ -33,12 +30,12 @@ data "azapi_resource" "policy_assignments" {
 data "azapi_resource" "initiatives" {
   for_each = {
     for key, assignment in data.azapi_resource.policy_assignments : key => assignment
-    if contains(local.initiative_assignment_keys, key)
+    if contains(local.initiative_keys, key)
   }
 
   type = each.value.output.version == null ? "Microsoft.Authorization/policySetDefinitions@2026-07-01" : "Microsoft.Authorization/policySetDefinitions/versions@2026-07-01"
   resource_id = each.value.output.version == null ? var.policy_assignments_with_thumbprints[each.key].policyDefinitionId : (
-    "${var.policy_assignments_with_thumbprints[each.key].policyDefinitionId}/versions/${regex(local.exact_policy_version_pattern, each.value.output.version)}"
+    "${var.policy_assignments_with_thumbprints[each.key].policyDefinitionId}/versions/${regex(local.version_pattern, each.value.output.version)}"
   )
   query_parameters = {
     "$expand" = ["EffectiveDefinitionVersion"]
@@ -50,7 +47,7 @@ data "azapi_resource" "initiatives" {
 }
 
 data "azapi_resource" "policy_definitions" {
-  for_each = toset(values(local.candidate_definition_ids))
+  for_each = toset(values(local.definition_ids))
 
   type        = strcontains(lower(each.key), "/versions/") ? "Microsoft.Authorization/policyDefinitions/versions@2026-07-01" : "Microsoft.Authorization/policyDefinitions@2026-07-01"
   resource_id = each.key
@@ -60,145 +57,132 @@ data "azapi_resource" "policy_definitions" {
   }
 }
 
+# Remediation is created per "candidate", only if its effective effect is DeployIfNotExists:
+#   - policy assignment     -> one candidate, key "<assignment>", no policyDefinitionReferenceId
+#   - policySet assignment  -> one candidate per member, key "<assignment>/<policyDefinitionReferenceId>"
+#
+# The effective effect is resolved like Azure does:
+#   1. an assignment override (policyEffect) wins, if it applies to the candidate
+#   2. otherwise the definition's policyRule effect; if it is "[parameters('x')]", x is taken from
+#      the values bound to the definition (assignment parameters for a policy, member parameters
+#      for a policySet member), falling back to the definition's default value
+#   3. a policySet member's binding may again be "[parameters('y')]"; y is taken from the
+#      assignment parameters, falling back to the policySet's default value
+#
+# Locals:
+#   initiative_keys     assignments that target a policySet
+#   assignment_values   assignment parameter values      (lowercase name => tostring(value))
+#   initiative_defaults policySet parameter defaults     (lowercase name => tostring(default))
+#   initiative_members  policySet members                (assignment => referenceId => member)
+#   candidates          input objects plus the definition to evaluate and the values bound to it
+#   definition_ids      exact (version-pinned) policy definition ID per candidate
+#   definition_effects  step 2 result per candidate
+#   effects             final effect per candidate (steps 1-3)
+#
+# Parameter names are lowercased because Azure compares them case-insensitively (AMBA mixes e.g.
+#   "LBDataPath..." and "LBDatapath..."). Values are converted with tostring(); values that
+#   cannot be converted (objects, lists) are dropped. Effects are always strings, and a uniform
+#   map(string) avoids Terraform type-unification errors across AMBA's mixed parameter types.
 locals {
-  exact_policy_version_pattern = "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-preview)?$"
-  effect_parameter_pattern     = "(?i)^\\[\\s*parameters\\(\\s*'([^']+)'\\s*\\)\\s*\\]$"
+  version_pattern          = "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-preview)?$"
+  effect_parameter_pattern = "(?i)^\\s*\\[\\s*parameters\\(\\s*'([^']+)'\\s*\\)\\s*\\]\\s*$"
 
-  initiative_assignment_keys = toset([
+  initiative_keys = toset([
     for key, assignment in var.policy_assignments_with_thumbprints : key
     if strcontains(lower(assignment.policyDefinitionId), "/providers/microsoft.authorization/policysetdefinitions/")
   ])
 
-  # Azure treats parameter names case-insensitively; AMBA relies on that (e.g. LBDataPath vs LBDatapath).
-  assignment_parameters = {
+  assignment_values = {
     for key, assignment in data.azapi_resource.policy_assignments : key => {
-      for name, parameter in assignment.output.parameters : lower(name) => parameter
+      for name, parameter in assignment.output.parameters : lower(name) => tostring(parameter.value)
+      if can(tostring(parameter.value))
     }
   }
 
-  initiative_parameters = {
+  initiative_defaults = {
     for key, initiative in data.azapi_resource.initiatives : key => {
-      for name, parameter in initiative.output.parameters : lower(name) => parameter
+      for name, parameter in initiative.output.parameters : lower(name) => tostring(parameter.defaultValue)
+      if can(tostring(parameter.defaultValue))
     }
   }
-
-  initiative_references = {
-    for key, initiative in data.azapi_resource.initiatives : key => {
-      for reference in initiative.output.references : reference.policyDefinitionReferenceId => reference
-    }
-  }
-
-  initiative_member_candidate_list = [
-    for k, v in var.policy_assignments_with_thumbprints : {
-      for r in v.policyDefinitionReferenceIds : "${k}/${r}" => {
-        id                          = v.id
-        assignmentKey               = k
-        scope                       = v.scope
-        policyDefinitionId          = v.policyDefinitionId
-        policyDefinitionReferenceId = r
-        parametersThumbprint        = v.parametersThumbprint
-        policyDefinitionThumbprint  = v.policyDefinitionThumbprint
-      }
-    } if contains(local.initiative_assignment_keys, k)
-  ]
-
-  remediation_candidates = merge(
-    {
-      for k, v in var.policy_assignments_with_thumbprints : k => {
-        id                          = v.id
-        assignmentKey               = k
-        scope                       = v.scope
-        policyDefinitionId          = v.policyDefinitionId
-        policyDefinitionReferenceId = null
-        parametersThumbprint        = v.parametersThumbprint
-        policyDefinitionThumbprint  = v.policyDefinitionThumbprint
-      } if !contains(local.initiative_assignment_keys, k)
-    },
-    zipmap(
-      flatten([for entry in local.initiative_member_candidate_list : keys(entry)]),
-      flatten([for entry in local.initiative_member_candidate_list : values(entry)])
-    )
-  )
 
   initiative_members = {
-    for key, candidate in local.remediation_candidates :
-    key => local.initiative_references[candidate.assignmentKey][candidate.policyDefinitionReferenceId]
-    if candidate.policyDefinitionReferenceId != null
+    for key, initiative in data.azapi_resource.initiatives : key => {
+      for member in initiative.output.references : member.policyDefinitionReferenceId => member
+    }
   }
 
-  # pin the policy definition version actually in use by the initiative member respectively the assignment
-  candidate_definition_versions = {
-    for key, candidate in local.remediation_candidates : key => (
-      candidate.policyDefinitionReferenceId != null ? coalesce(
-        try(local.initiative_members[key].effectiveDefinitionVersion, null),
-        try(local.initiative_members[key].definitionVersion, null),
-        "none"
-      ) : coalesce(data.azapi_resource.policy_assignments[candidate.assignmentKey].output.version, "none")
+  candidates = merge(
+    {
+      for key, assignment in var.policy_assignments_with_thumbprints : key => merge(assignment, {
+        policyDefinitionReferenceId = null
+        assignmentKey               = key
+        definitionId                = assignment.policyDefinitionId
+        definitionVersion           = data.azapi_resource.policy_assignments[key].output.version
+        boundValues                 = local.assignment_values[key]
+      }) if !contains(local.initiative_keys, key)
+    },
+    [
+      for key, assignment in var.policy_assignments_with_thumbprints : {
+        for ref in assignment.policyDefinitionReferenceIds : "${key}/${ref}" => merge(assignment, {
+          policyDefinitionReferenceId = ref
+          assignmentKey               = key
+          definitionId                = local.initiative_members[key][ref].policyDefinitionId
+          definitionVersion = try(compact([
+            try(local.initiative_members[key][ref].effectiveDefinitionVersion, ""),
+            try(local.initiative_members[key][ref].definitionVersion, "")
+          ])[0], null)
+          boundValues = {
+            for name, parameter in try(local.initiative_members[key][ref].parameters, {}) : lower(name) => tostring(parameter.value)
+            if can(tostring(parameter.value))
+          }
+        })
+      } if contains(local.initiative_keys, key)
+    ]...
+  )
+
+  definition_ids = {
+    for key, candidate in local.candidates : key => (
+      candidate.definitionVersion == null ? candidate.definitionId :
+      "${candidate.definitionId}/versions/${regex(local.version_pattern, candidate.definitionVersion)}"
     )
   }
 
-  candidate_definition_ids = {
-    for key, candidate in local.remediation_candidates : key => (
-      local.candidate_definition_versions[key] == "none" ?
-      (candidate.policyDefinitionReferenceId != null ? local.initiative_members[key].policyDefinitionId : candidate.policyDefinitionId) :
-      "${candidate.policyDefinitionReferenceId != null ? local.initiative_members[key].policyDefinitionId : candidate.policyDefinitionId}/versions/${regex(local.exact_policy_version_pattern, local.candidate_definition_versions[key])}"
+  definition_effects = {
+    for key, id in local.definition_ids : key => (
+      can(regex(local.effect_parameter_pattern, data.azapi_resource.policy_definitions[id].output.effect)) ? try(
+        local.candidates[key].boundValues[lower(regex(local.effect_parameter_pattern, data.azapi_resource.policy_definitions[id].output.effect)[0])],
+        {
+          for name, parameter in data.azapi_resource.policy_definitions[id].output.parameters : lower(name) => try(tostring(parameter.defaultValue), null)
+        }[lower(regex(local.effect_parameter_pattern, data.azapi_resource.policy_definitions[id].output.effect)[0])]
+      ) : data.azapi_resource.policy_definitions[id].output.effect
     )
   }
 
-  candidate_rules = {
-    for key, id in local.candidate_definition_ids : key => data.azapi_resource.policy_definitions[id].output
-  }
-
-  candidate_effect_parameter_names = {
-    for key, rule in local.candidate_rules : key => lower(regex(local.effect_parameter_pattern, trimspace(rule.effect))[0])
-    if can(regex(local.effect_parameter_pattern, trimspace(rule.effect)))
-  }
-
-  # Value bound to the definition's effect parameter by the initiative member respectively the assignment.
-  #     Only the (string) effect is extracted, as parameter objects differ in shape between sources.
-  candidate_bound_effects = {
-    for key, name in local.candidate_effect_parameter_names : key => (
-      local.remediation_candidates[key].policyDefinitionReferenceId != null ?
-      try(tostring({ for n, p in local.initiative_members[key].parameters : lower(n) => p }[name].value), null) :
-      try(tostring(local.assignment_parameters[local.remediation_candidates[key].assignmentKey][name].value), null)
-    )
-  }
-
-  candidate_definition_effects = {
-    for key, rule in local.candidate_rules : key => (
-      !contains(keys(local.candidate_effect_parameter_names), key) ? tostring(rule.effect) :
-      local.candidate_bound_effects[key] != null ? local.candidate_bound_effects[key] :
-      tostring({ for n, p in rule.parameters : lower(n) => p }[local.candidate_effect_parameter_names[key]].defaultValue)
-    )
-  }
-
-  candidate_effect_overrides = {
-    for key, candidate in local.remediation_candidates : key => [
-      for override in data.azapi_resource.policy_assignments[candidate.assignmentKey].output.overrides : override.value
-      if candidate.policyDefinitionReferenceId == null ? length(override.selectors) == 0 : alltrue([
-        for selector in override.selectors :
-        (try(selector.in, null) == null ? true : contains(selector.in, candidate.policyDefinitionReferenceId)) &&
-        (try(selector.notIn, null) == null ? true : !contains(selector.notIn, candidate.policyDefinitionReferenceId))
-      ])
-    ]
-  }
-
-  # Resolve the assignment override first, then initiative parameter bindings of members.
-  candidate_effects = {
-    for key, candidate in local.remediation_candidates : key => (
-      length(local.candidate_effect_overrides[key]) > 0 ? tostring(local.candidate_effect_overrides[key][0]) :
-      candidate.policyDefinitionReferenceId != null && can(regex(local.effect_parameter_pattern, trimspace(local.candidate_definition_effects[key]))) ? tostring(try(
-        local.assignment_parameters[candidate.assignmentKey][lower(regex(local.effect_parameter_pattern, trimspace(local.candidate_definition_effects[key]))[0])].value,
-        local.initiative_parameters[candidate.assignmentKey][lower(regex(local.effect_parameter_pattern, trimspace(local.candidate_definition_effects[key]))[0])].defaultValue
-      )) : local.candidate_definition_effects[key]
-    )
+  effects = {
+    for key, candidate in local.candidates : key => lower(concat(
+      [
+        for override in data.azapi_resource.policy_assignments[candidate.assignmentKey].output.overrides : override.value
+        if candidate.policyDefinitionReferenceId == null ? length(override.selectors) == 0 : alltrue([
+          for selector in override.selectors :
+          (try(selector.in, null) == null ? true : contains(selector.in, candidate.policyDefinitionReferenceId)) &&
+          (try(selector.notIn, null) == null ? true : !contains(selector.notIn, candidate.policyDefinitionReferenceId))
+        ])
+      ],
+      [
+        can(regex(local.effect_parameter_pattern, local.definition_effects[key])) ? try(
+          local.assignment_values[candidate.assignmentKey][lower(regex(local.effect_parameter_pattern, local.definition_effects[key])[0])],
+          local.initiative_defaults[candidate.assignmentKey][lower(regex(local.effect_parameter_pattern, local.definition_effects[key])[0])]
+        ) : local.definition_effects[key]
+      ]
+    )[0])
   }
 }
 
 resource "terraform_data" "policy_remediation" {
   for_each = {
-    for key, candidate in local.remediation_candidates : key => candidate
-    if lower(local.candidate_effects[key]) == "deployifnotexists"
+    for key, candidate in local.candidates : key => candidate
+    if local.effects[key] == "deployifnotexists"
   }
 
   input = {
