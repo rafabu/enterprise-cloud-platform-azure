@@ -9,7 +9,7 @@ variable "policy_assignments_with_thumbprints" {
     parametersThumbprint         = optional(string, "")
     policyDefinitionThumbprint   = optional(string, "")
   }))
-  description = "objects used to remediate policies (typically at management group scope)"
+  description = "Policy and initiative assignments to consider for remediation (typically at management group scope). Only standalone policies and initiative reference IDs whose effective effect is DeployIfNotExists are remediated."
 }
 
 variable "subscription_policy_assignments_with_thumbprint" {
